@@ -1,0 +1,36 @@
+# Node.js dependencies
+node_modules/
+npm-debug.log
+yarn.lock
+package-lock.json
+
+# Logs
+logs/
+*.log
+debug.log
+
+# Environment variables - NEVER commit these!
+.env
+.env.local
+.env.development
+.env.production
+Backend/.env
+Frontend/.env
+
+# Build folders
+frontend/node_modules/
+frontend/.next/
+frontend/dist/
+backend/node_modules/
+backend/dist/
+Frontend/node_modules/
+Backend/node_modules/
+build/
+
+# Editor & System Files
+.DS_Store
+.idea/
+.vscode/
+
+# OS
+Thumbs.db
