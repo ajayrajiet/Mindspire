@@ -36,11 +36,15 @@ export default function Upload({
   });
 
   const previewFile = (file) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onloadend = () => {
-      setPreviewSource(reader.result);
-    };
+    if (video) {
+      setPreviewSource(URL.createObjectURL(file));
+    } else {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onloadend = () => {
+        setPreviewSource(reader.result);
+      };
+    }
   };
 
   useEffect(() => {
