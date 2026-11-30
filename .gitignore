@@ -34,3 +34,8 @@ build/
 
 # OS
 Thumbs.db
+
+# Documentation and Project Reports
+Documentation/
+*.pdf
+*.docx
