@@ -20,7 +20,7 @@ exports.createCourse = async (req, res) => {
       instructions,
     } = req.body;
 
-    const thumbnail = req.files.thumbnailImage;
+    const thumbnail = req.files ? req.files.thumbnailImage : null;
 
     if (!status || status === undefined) {
       status = "Draft";
@@ -40,11 +40,31 @@ exports.createCourse = async (req, res) => {
       });
     }
 
+    // Safely parse tag if it's sent as JSON string from Frontend FormData
+    let parsedTag = tag;
+    try {
+      if (typeof tag === "string" && (tag.startsWith("[") || tag.startsWith("{"))) {
+        parsedTag = JSON.parse(tag);
+      }
+    } catch (e) {
+      parsedTag = [tag];
+    }
+
+    // Safely parse instructions if it's sent as JSON string
+    let parsedInstructions = instructions;
+    try {
+      if (typeof instructions === "string" && (instructions.startsWith("[") || instructions.startsWith("{"))) {
+        parsedInstructions = JSON.parse(instructions);
+      }
+    } catch (e) {
+      parsedInstructions = instructions ? [instructions] : [];
+    }
+
     // getting category and validating it
     const CategoryDetails = await Category.findById(category);
     if (!CategoryDetails) {
-      return res.status(403).json({
-        success: true,
+      return res.status(404).json({
+        success: false,
         message: "Category details not found",
       });
     }
@@ -55,17 +75,27 @@ exports.createCourse = async (req, res) => {
 
     // validating instructor
     if (!instructorDetails) {
-      return res.status(403).json({
-        success: true,
+      return res.status(404).json({
+        success: false,
         message: "Instructor details not found",
       });
     }
 
-    // uploading image to cloudinary
-    const thumbnailImage = await uploadImageToCloudinary(
-      thumbnail,
-      process.env.FOLDER_NAME
-    );
+    // uploading image to cloudinary with safe fallback
+    let thumbnailImage = {
+      secure_url:
+        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80",
+    };
+    if (thumbnail) {
+      try {
+        thumbnailImage = await uploadImageToCloudinary(
+          thumbnail,
+          process.env.FOLDER_NAME || "Mindspire"
+        );
+      } catch (err) {
+        console.warn("Thumbnail upload failed, using fallback:", err.message);
+      }
+    }
 
     // create course entry in db
     const newCourse = await Course.create({
@@ -73,12 +103,12 @@ exports.createCourse = async (req, res) => {
       courseDescription,
       instructor: instructorDetails._id,
       whatWillYouLearn,
-      price,
+      price: Number(price),
       Categories: CategoryDetails._id,
       thumbnail: thumbnailImage.secure_url,
-      tag,
+      tag: Array.isArray(parsedTag) ? parsedTag : [parsedTag],
       status,
-      instructions,
+      instructions: Array.isArray(parsedInstructions) ? parsedInstructions : [parsedInstructions],
     });
 
     // updating instructor by adding course
@@ -100,8 +130,10 @@ exports.createCourse = async (req, res) => {
       success: true,
       message: "Course created successfully",
       newCourse,
+      data: newCourse,
     });
   } catch (error) {
+    console.error("Error creating course:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to create Course",
