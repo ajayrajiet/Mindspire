@@ -18,16 +18,19 @@ exports.createSubSection = async (req, res) => {
     }
     console.log(video);
 
-    // Upload the video file to Cloudinary
+    // Upload the video file to Cloudinary with safe duration
     const uploadDetails = await uploadImageToCloudinary(
       video,
-      process.env.FOLDER_NAME
+      process.env.FOLDER_NAME || "Mindspire"
     );
     console.log(uploadDetails);
+
+    const durationVal = uploadDetails.duration !== undefined ? `${uploadDetails.duration}` : "0";
+
     // Create a new sub-section with the necessary information
     const SubSectionDetails = await SubSection.create({
       title: title,
-      timeDuration: `${uploadDetails.duration}`,
+      timeDuration: durationVal,
       description: description,
       videoUrl: uploadDetails.secure_url,
     });
