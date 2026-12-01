@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { toast } from "react-hot-toast";
 import { BiInfoCircle } from "react-icons/bi";
 import { HiOutlineGlobeAlt } from "react-icons/hi";
 import ReactMarkdown from "react-markdown";
@@ -14,6 +15,7 @@ import { formatDate } from "../services/formatDate";
 import { fetchCourseDetails } from "../services/operations/courseDetailsAPI";
 import { buyCourse } from "../services/operations/studentFeaturesAPI";
 import GetAvgRating from "../utils/avgRating";
+import { ACCOUNT_TYPE } from "../utils/constants";
 import Error from "./Error";
 
 function CourseDetails() {
@@ -102,6 +104,10 @@ function CourseDetails() {
   } = response.courseDetails;
 
   const handleBuyCourse = () => {
+    if (user && user?.accountType === ACCOUNT_TYPE.INSTRUCTOR) {
+      toast.error("You are an Instructor. You can't buy a course.");
+      return;
+    }
     if (token) {
       buyCourse(token, [courseId], user, navigate, dispatch);
       return;
